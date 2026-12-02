@@ -1,7 +1,7 @@
 import db from "./database.js";
 
-function initDatabase() {
-  db.exec(`
+async function initDatabase() {
+  await db.execute(`
     CREATE TABLE IF NOT EXISTS categories (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL UNIQUE,
@@ -9,7 +9,7 @@ function initDatabase() {
     )
   `);
 
-  db.exec(`
+  await db.execute(`
     CREATE TABLE IF NOT EXISTS tasks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
@@ -23,51 +23,26 @@ function initDatabase() {
     )
   `);
 
-  const columns = db.prepare("PRAGMA table_info(tasks)").all();
-  const columnNames = columns.map((col) => col.name);
+  const info = await db.execute("PRAGMA table_info(tasks)");
+  const columnNames = info.rows.map((col) => col.name);
 
   if (!columnNames.includes("due_date")) {
-    db.exec("ALTER TABLE tasks ADD COLUMN due_date TEXT");
+    await db.execute("ALTER TABLE tasks ADD COLUMN due_date TEXT");
   }
-
   if (!columnNames.includes("category")) {
-    db.exec("ALTER TABLE tasks ADD COLUMN category TEXT DEFAULT 'General'");
+    await db.execute("ALTER TABLE tasks ADD COLUMN category TEXT DEFAULT 'General'");
   }
-
   if (!columnNames.includes("category_id")) {
-    db.exec(
-      "ALTER TABLE tasks ADD COLUMN category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL"
-    );
+    await db.execute("ALTER TABLE tasks ADD COLUMN category_id INTEGER");
   }
 
-  const defaultCategories = [
-    "General",
-    "Development",
-    "Writing",
-    "Personal",
-    "Work",
-  ];
-
-  const insertCat = db.prepare(
-    "INSERT OR IGNORE INTO categories (name) VALUES (?)"
-  );
+  const defaultCategories = ["General", "Development", "Writing", "Personal", "Work"];
   for (const name of defaultCategories) {
-    insertCat.run(name);
+    await db.execute({
+      sql: "INSERT OR IGNORE INTO categories (name) VALUES (?)",
+      args: [name],
+    });
   }
-
-  db.exec(`
-    INSERT OR IGNORE INTO categories (name)
-    SELECT DISTINCT category FROM tasks
-    WHERE category IS NOT NULL AND TRIM(category) != ''
-  `);
-
-  db.exec(`
-    UPDATE tasks
-    SET category_id = (
-      SELECT id FROM categories WHERE categories.name = tasks.category
-    )
-    WHERE category_id IS NULL
-  `);
 
   console.log("Database initialized");
 }
