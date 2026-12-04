@@ -1,9 +1,7 @@
 import React from "react";
 import {
   Home,
-  CheckCircle,
   Plus,
-  Calendar as CalendarIcon,
   Settings,
   CheckCircle2,
   LogOut,
@@ -41,29 +39,11 @@ export default function Sidebar({ activePage, onNavigate, onAddTask }) {
 
         <button
           type="button"
-          onClick={() => onNavigate("home")}
-          className="w-full flex items-center gap-3 px-4 py-3 text-slate-300 dark:text-[#A4ADC4] hover:bg-slate-800 dark:hover:bg-[#191E30] hover:text-white dark:hover:text-[#F4F5FA] rounded-xl transition"
-        >
-          <CheckCircle className="w-5 h-5" />
-          <span className="font-medium text-sm">My Tasks</span>
-        </button>
-
-        <button
-          type="button"
           onClick={onAddTask}
           className="w-full flex items-center gap-3 px-4 py-3 text-slate-300 dark:text-[#A4ADC4] hover:bg-slate-800 dark:hover:bg-[#191E30] hover:text-white dark:hover:text-[#F4F5FA] rounded-xl transition"
         >
           <Plus className="w-5 h-5" />
           <span className="font-medium text-sm">Add Task</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate("home")}
-          className="w-full flex items-center gap-3 px-4 py-3 text-slate-300 dark:text-[#A4ADC4] hover:bg-slate-800 dark:hover:bg-[#191E30] hover:text-white dark:hover:text-[#F4F5FA] rounded-xl transition"
-        >
-          <CalendarIcon className="w-5 h-5" />
-          <span className="font-medium text-sm">Calendar</span>
         </button>
       </nav>
 

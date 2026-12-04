@@ -1,7 +1,7 @@
 import db from "./database.js";
 
-async function initDatabase() {
-  await db.execute(`
+function initDatabase() {
+  db.exec(`
     CREATE TABLE IF NOT EXISTS categories (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL UNIQUE,
@@ -9,7 +9,7 @@ async function initDatabase() {
     )
   `);
 
-  await db.execute(`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS tasks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
@@ -23,25 +23,21 @@ async function initDatabase() {
     )
   `);
 
-  const info = await db.execute("PRAGMA table_info(tasks)");
-  const columnNames = info.rows.map((col) => col.name);
-
-  if (!columnNames.includes("due_date")) {
-    await db.execute("ALTER TABLE tasks ADD COLUMN due_date TEXT");
+  const columns = db.prepare("PRAGMA table_info(tasks)").all().map((c) => c.name);
+  if (!columns.includes("due_date")) {
+    db.exec("ALTER TABLE tasks ADD COLUMN due_date TEXT");
   }
-  if (!columnNames.includes("category")) {
-    await db.execute("ALTER TABLE tasks ADD COLUMN category TEXT DEFAULT 'General'");
+  if (!columns.includes("category")) {
+    db.exec("ALTER TABLE tasks ADD COLUMN category TEXT DEFAULT 'General'");
   }
-  if (!columnNames.includes("category_id")) {
-    await db.execute("ALTER TABLE tasks ADD COLUMN category_id INTEGER");
+  if (!columns.includes("category_id")) {
+    db.exec("ALTER TABLE tasks ADD COLUMN category_id INTEGER");
   }
 
   const defaultCategories = ["General", "Development", "Writing", "Personal", "Work"];
+  const insertCat = db.prepare("INSERT OR IGNORE INTO categories (name) VALUES (?)");
   for (const name of defaultCategories) {
-    await db.execute({
-      sql: "INSERT OR IGNORE INTO categories (name) VALUES (?)",
-      args: [name],
-    });
+    insertCat.run(name);
   }
 
   console.log("Database initialized");

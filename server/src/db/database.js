@@ -1,8 +1,5 @@
-import { createClient } from "@libsql/client";
+import Database from "better-sqlite3";
 
-const db = createClient({
-  url: process.env.TURSO_DATABASE_URL || "file:tasks.db",
-  authToken: process.env.TURSO_AUTH_TOKEN,
-});
+const db = new Database("tasks.db");
 
 export default db;
