@@ -1,5 +1,5 @@
-import Database from "better-sqlite3";
+import { DatabaseSync } from "node:sqlite";
 
-const db = new Database("tasks.db");
+const db = new DatabaseSync("tasks.db");
 
 export default db;

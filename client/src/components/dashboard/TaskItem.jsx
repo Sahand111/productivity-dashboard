@@ -12,16 +12,19 @@ import {
 import { isTaskOverdue } from "../../utils/taskHelpers";
 
 export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
+  const [isSelected, setIsSelected] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
+  const rowRef = useRef(null);
 
   const isCompleted = task.status === "Completed";
   const overdue = isTaskOverdue(task);
 
-  const toggleMenu = (e) => {
+  const openMenu = (e) => {
     if (e) e.stopPropagation();
+    setIsSelected(true);
 
     if (!menuOpen && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
@@ -41,31 +44,30 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
   };
 
   useEffect(() => {
-    if (!menuOpen) return;
+    const handleOutsideClick = (e) => {
+      const clickedInsideRow =
+        rowRef.current && rowRef.current.contains(e.target);
+      const clickedInsideMenu =
+        menuRef.current && menuRef.current.contains(e.target);
 
-    const handleClickOutside = (e) => {
-      if (
-        menuRef.current &&
-        !menuRef.current.contains(e.target) &&
-        buttonRef.current &&
-        !buttonRef.current.contains(e.target)
-      ) {
+      if (!clickedInsideRow && !clickedInsideMenu) {
+        setIsSelected(false);
         setMenuOpen(false);
       }
     };
 
     const handleScrollOrResize = () => setMenuOpen(false);
 
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", handleOutsideClick);
     window.addEventListener("scroll", handleScrollOrResize, true);
     window.addEventListener("resize", handleScrollOrResize);
 
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("mousedown", handleOutsideClick);
       window.removeEventListener("scroll", handleScrollOrResize, true);
       window.removeEventListener("resize", handleScrollOrResize);
     };
-  }, [menuOpen]);
+  }, []);
 
   const priorityStyles = {
     High: "bg-red-500/15 text-red-500 dark:text-red-400 border-red-500/30",
@@ -76,35 +78,54 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
 
   return (
     <div
-      onClick={toggleMenu}
+      ref={rowRef}
+      onClick={() => setIsSelected((prev) => !prev)}
       className={`relative group flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-50/70 dark:bg-[#0D101B] border transition cursor-pointer ${
-        menuOpen
-          ? "border-blue-500 dark:border-[#7055F5] z-30"
+        isSelected || menuOpen
+          ? "border-blue-500 dark:border-[#7055F5] bg-blue-50/40 dark:bg-[#7055F5]/10 z-30"
           : "border-slate-200/80 dark:border-[#292F45] hover:border-blue-400 dark:hover:border-[#7055F5]/60"
       }`}
     >
-      {/* Left: Status Indicator + Task Details */}
+      {/* Left: Selection Circle (visual selection only, no status mutation) + Task Details */}
       <div className="flex items-start gap-3.5 min-w-0 flex-1">
-        <div
-          className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
-            isCompleted
-              ? "bg-[#20C997] border-[#20C997] text-white"
-              : "border-slate-300 dark:border-[#A4ADC4]/50 group-hover:border-blue-500 dark:group-hover:border-[#7055F5]"
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsSelected((prev) => !prev);
+          }}
+          aria-label="Select task"
+          aria-pressed={isSelected}
+          className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition cursor-pointer ${
+            isSelected
+              ? "bg-blue-600 dark:bg-[#7055F5] border-blue-600 dark:border-[#7055F5] shadow-sm shadow-[#7055F5]/40"
+              : "bg-transparent border-slate-300 dark:border-[#A4ADC4]/50 hover:border-blue-500 dark:hover:border-[#7055F5]"
           }`}
         >
-          {isCompleted && <CheckCircle2 className="w-3.5 h-3.5" />}
-        </div>
+          {isSelected && (
+            <span className="w-2 h-2 rounded-full bg-white block" />
+          )}
+        </button>
 
         <div className="min-w-0 flex-1">
-          <p
-            className={`text-sm font-semibold truncate transition ${
-              isCompleted
-                ? "line-through text-slate-400 dark:text-[#A4ADC4]/50"
-                : "text-slate-900 dark:text-[#F4F5FA]"
-            }`}
-          >
-            {task.title}
-          </p>
+          <div className="flex items-center gap-2">
+            <p
+              className={`text-sm font-semibold truncate transition ${
+                isCompleted
+                  ? "line-through text-slate-400 dark:text-[#A4ADC4]/50"
+                  : "text-slate-900 dark:text-[#F4F5FA]"
+              }`}
+            >
+              {task.title}
+            </p>
+
+            {isCompleted && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-[#20C997] shrink-0">
+                <CheckCircle2 className="w-3 h-3" />
+                Completed
+              </span>
+            )}
+          </div>
 
           {task.description && (
             <p className="text-xs text-slate-500 dark:text-[#A4ADC4] truncate mt-0.5">
@@ -147,14 +168,14 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
       <button
         ref={buttonRef}
         type="button"
-        onClick={toggleMenu}
+        onClick={openMenu}
         aria-label="Task actions"
         className="p-2 rounded-lg text-slate-400 dark:text-[#A4ADC4] hover:text-slate-800 dark:hover:text-[#F4F5FA] hover:bg-slate-200/70 dark:hover:bg-[#191E30] transition cursor-pointer shrink-0"
       >
         <MoreVertical className="w-4 h-4" />
       </button>
 
-      {/* Portal Dropdown Menu (escapes container overflow clipping) */}
+      {/* Portal Dropdown Menu (explicit status/edit/delete actions) */}
       {menuOpen &&
         createPortal(
           <div
