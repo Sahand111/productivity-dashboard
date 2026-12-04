@@ -18,10 +18,7 @@ app.use(
 app.use(express.json());
 
 app.get("/api/health", (req, res) => {
-  res.json({
-    status: "ok",
-    message: "API running",
-  });
+  res.json({ status: "ok", message: "API running" });
 });
 
 app.use("/api/tasks", taskRoutes);

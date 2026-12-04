@@ -1,5 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { getTasks, createTask, updateTask, deleteTask } from "../services/taskApi";
+import {
+  getTasks,
+  createTask,
+  updateTask,
+  deleteTask,
+} from "../services/taskApi";
 
 export function useTasks() {
   const [tasks, setTasks] = useState([]);
@@ -11,62 +16,17 @@ export function useTasks() {
       setLoading(true);
       setError(null);
       const data = await getTasks();
-      setTasks(Array.isArray(data) ? data : []);
+      setTasks(data);
     } catch (err) {
-      console.error("Failed to load tasks:", err);
-      setError(err.message || "Could not connect to server.");
+      setError(err.message || "Failed to load tasks");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    let ignore = false;
-
-    const loadInitialTasks = async () => {
-      try {
-        const data = await getTasks();
-        if (!ignore) {
-          setTasks(Array.isArray(data) ? data : []);
-          setError(null);
-        }
-      } catch (err) {
-        if (!ignore) {
-          console.error("Failed to load tasks:", err);
-          setError(err.message || "Could not connect to server.");
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadInitialTasks();
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  const toggleComplete = async (task) => {
-    const isCompleted = task.status === "Completed";
-    const newStatus = isCompleted ? "Todo" : "Completed";
-    const previousTasks = tasks;
-
-    setTasks((prev) =>
-      prev.map((t) => (t.id === task.id ? { ...t, status: newStatus } : t))
-    );
-
-    try {
-      const updatedTask = await updateTask(task.id, { status: newStatus });
-      setTasks((prev) =>
-        prev.map((t) => (t.id === task.id ? updatedTask : t))
-      );
-    } catch (err) {
-      console.error("Update failed, reverting UI:", err);
-      setTasks(previousTasks);
-    }
-  };
+    fetchTasks();
+  }, [fetchTasks]);
 
   const addTask = async (taskData) => {
     try {
@@ -74,33 +34,55 @@ export function useTasks() {
       setTasks((prev) => [created, ...prev]);
       return true;
     } catch (err) {
-      console.error("Failed to create task:", err);
+      setError(err.message || "Failed to create task");
       return false;
     }
   };
 
-  const editTask = async (id, updates) => {
+  const editTask = async (id, taskData) => {
     try {
-      const updated = await updateTask(id, updates);
+      const updated = await updateTask(id, taskData);
       setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)));
       return true;
     } catch (err) {
-      console.error("Failed to edit task:", err);
+      setError(err.message || "Failed to update task");
       return false;
     }
   };
 
-  const removeTask = async (taskId) => {
-    if (!window.confirm("Are you sure you want to delete this task?")) return;
+  const toggleComplete = async (task) => {
+    const updatedStatus = task.status === "Completed" ? "Todo" : "Completed";
+    const previousTasks = [...tasks];
 
-    const previousTasks = tasks;
-    setTasks((prev) => prev.filter((t) => t.id !== taskId));
+    setTasks((prev) =>
+      prev.map((t) => (t.id === task.id ? { ...t, status: updatedStatus } : t))
+    );
 
     try {
-      await deleteTask(taskId);
+      const saved = await updateTask(task.id, {
+        title: task.title,
+        description: task.description ?? "",
+        status: updatedStatus,
+        priority: task.priority ?? "Medium",
+        due_date: task.due_date ?? null,
+        category: task.category ?? "General",
+      });
+      setTasks((prev) => prev.map((t) => (t.id === task.id ? saved : t)));
     } catch (err) {
-      console.error("Failed to delete task:", err);
       setTasks(previousTasks);
+      setError(err.message || "Failed to update task");
+    }
+  };
+
+  const removeTask = async (id) => {
+    const previousTasks = [...tasks];
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+
+    try {
+      await deleteTask(id);
+    } catch (err) {
+      setTasks(previousTasks);
+      setError(err.message || "Failed to delete task");
     }
   };
 
@@ -109,9 +91,9 @@ export function useTasks() {
     loading,
     error,
     fetchTasks,
-    toggleComplete,
     addTask,
     editTask,
+    toggleComplete,
     removeTask,
   };
 }

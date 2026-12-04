@@ -95,6 +95,7 @@ export function createTask(req, res) {
 
 export function updateTask(req, res) {
   try {
+    ensureTaskColumns();
     const { id } = req.params;
     const existing = db.prepare("SELECT * FROM tasks WHERE id = ?").get(id);
     if (!existing) {
@@ -104,17 +105,19 @@ export function updateTask(req, res) {
     const { title, description, status, priority, due_date, category } = req.body;
 
     const nextTitle =
-      title !== undefined && title.trim() !== "" ? title.trim() : existing.title;
+      typeof title === "string" && title.trim() !== ""
+        ? title.trim()
+        : existing.title;
     const nextDescription =
-      description !== undefined ? description : existing.description;
-    const nextStatus = status !== undefined ? status : existing.status;
-    const nextPriority = priority !== undefined ? priority : existing.priority;
-    const nextDueDate = due_date !== undefined ? due_date : existing.due_date;
+      description !== undefined ? String(description ?? "") : existing.description ?? "";
+    const nextStatus = status !== undefined ? status : existing.status ?? "Todo";
+    const nextPriority = priority !== undefined ? priority : existing.priority ?? "Medium";
+    const nextDueDate =
+      due_date !== undefined ? (due_date || null) : (existing.due_date || null);
 
-    const catRow =
-      category !== undefined
-        ? resolveCategory(category)
-        : resolveCategory(existing.category);
+    const catRow = resolveCategory(
+      category !== undefined ? category : existing.category
+    );
 
     db.prepare(`
       UPDATE tasks
@@ -133,8 +136,8 @@ export function updateTask(req, res) {
       nextStatus,
       nextPriority,
       nextDueDate,
-      catRow.name,
-      catRow.id,
+      catRow ? catRow.name : "General",
+      catRow ? catRow.id : null,
       id
     );
 
