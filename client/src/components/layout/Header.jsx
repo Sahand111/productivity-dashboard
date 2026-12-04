@@ -1,5 +1,5 @@
 import React from "react";
-import { Search, Bell, Moon, Sun } from "lucide-react";
+import { Search, X, Bell, Moon, Sun } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 
 export default function Header({ searchQuery, setSearchQuery }) {
@@ -8,14 +8,24 @@ export default function Header({ searchQuery, setSearchQuery }) {
   return (
     <header className="h-16 bg-white dark:bg-[#0D101B] border-b border-slate-200 dark:border-[#292F45] px-8 flex items-center justify-between shrink-0 transition-colors">
       <div className="relative w-full max-w-md">
-        <Search className="w-4 h-4 text-slate-400 dark:text-[#A4ADC4] absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-slate-400 dark:text-[#A4ADC4] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search tasks..."
-          className="w-full pl-10 pr-4 py-2 bg-slate-100/80 dark:bg-[#191E30] border border-transparent dark:border-[#292F45] rounded-xl text-sm text-slate-800 dark:text-[#F4F5FA] placeholder:text-slate-400 dark:placeholder:text-[#A4ADC4] focus:outline-none focus:ring-2 focus:ring-[#7055F5]/40 focus:border-[#7055F5] transition"
+          placeholder="Search by title..."
+          className="w-full pl-10 pr-9 py-2 bg-slate-100/80 dark:bg-[#191E30] border border-transparent dark:border-[#292F45] rounded-xl text-sm text-slate-800 dark:text-[#F4F5FA] placeholder:text-slate-400 dark:placeholder:text-[#A4ADC4] focus:outline-none focus:ring-2 focus:ring-[#7055F5]/40 focus:border-[#7055F5] transition"
         />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery("")}
+            aria-label="Clear search"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 dark:text-[#A4ADC4] hover:text-slate-700 dark:hover:text-[#F4F5FA] transition cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
 
       <div className="flex items-center gap-4">
